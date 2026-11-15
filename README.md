@@ -36,3 +36,4 @@ series is published.
 | Workshop | Materials |
 | --- | --- |
 | **Running AI Agents Safely with Docker Sandboxes — ODSC AI West 2026** | [Workshop materials](https://github.com/RamiKrispin/docker-sandboxes/tree/main/workshops/01_ODSC_AI_WEST_2026) |
+| **Running AI Agents Safely with Docker Sandboxes — Portfolio Build Lab** | [Workshop materials](https://github.com/RamiKrispin/docker-sandboxes/tree/main/workshops/02_Portfolio_Build_Lab) |
