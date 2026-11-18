@@ -5,7 +5,7 @@
 
 set -uo pipefail
 
-sandbox_name="odsc-demo"
+sandbox_name="workshop-demo"
 sandbox_name_set="no"
 verbose="no"
 warning_count=0

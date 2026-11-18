@@ -55,7 +55,7 @@ ls folder_2_read_only/protected-policy.md
 sbx ls
 ```
 
-We use `odsc-basics` for this demo. If that name already exists, confirm it
+We use `workshop-basics` for this demo. If that name already exists, confirm it
 belongs to this exercise before reconnecting. If it belongs to other work,
 choose a fresh name and substitute it throughout this guide. Do not remove or
 reconfigure an unrelated sandbox.
@@ -73,7 +73,7 @@ For a new name, run:
 
 ```bash
 sbx run --detach \
-  --name odsc-basics --cpus 2 --memory 4g \
+  --name workshop-basics --cpus 2 --memory 4g \
   codex \
   ./folder_1_read_write \
   ./folder_2_read_only:ro
@@ -82,7 +82,7 @@ sbx run --detach \
 | Argument | Meaning |
 | --- | --- |
 | `--detach` | Keep the sandbox running in the background |
-| `--name odsc-basics` | Give it a name we can reuse |
+| `--name workshop-basics` | Give it a name we can reuse |
 | `--cpus 2` | Allocate two virtual CPUs to the sandbox VM |
 | `--memory 4g` | Set the sandbox VM memory allocation to 4 GiB |
 | `codex` | Select the coding agent |
@@ -103,9 +103,9 @@ sandbox.
 
 ```bash
 sbx ls
-sbx exec odsc-basics pwd
-sbx exec odsc-basics nproc
-sbx exec odsc-basics head -n 3 /proc/meminfo
+sbx exec workshop-basics pwd
+sbx exec workshop-basics nproc
+sbx exec workshop-basics head -n 3 /proc/meminfo
 ```
 
 The workspace path should end in `folder_1_read_write`. `nproc` reports the
@@ -123,7 +123,7 @@ demonstrating the stopped state.
 Attach to the saved agent:
 
 ```bash
-sbx run --name odsc-basics
+sbx run --name workshop-basics
 ```
 
 For Codex, submit this small task:
@@ -142,7 +142,7 @@ are another layer and are separate from sandbox workspace and network policy.
 Keep that terminal open. In a second host terminal, open an interactive shell:
 
 ```bash
-sbx exec -it odsc-basics bash
+sbx exec -it workshop-basics bash
 ```
 
 Inside the sandbox shell:
@@ -166,7 +166,7 @@ setup command once on the host, then connect using the sandbox name with the
 
 ```bash
 sbx setup ssh
-ssh odsc-basics.sbx
+ssh workshop-basics.sbx
 ```
 
 An interactive SSH shell starts in the primary workspace. Inside that session,
@@ -192,10 +192,10 @@ Run from a host terminal in the demo directory. This deterministic write works
 even if we skipped the Codex task:
 
 ```bash
-sbx exec odsc-basics cat editable-notes.md
-sbx exec odsc-basics sh -c 'printf "\nStatus: edited inside the sandbox\n" >> editable-notes.md'
+sbx exec workshop-basics cat editable-notes.md
+sbx exec workshop-basics sh -c 'printf "\nStatus: edited inside the sandbox\n" >> editable-notes.md'
 cat folder_1_read_write/editable-notes.md
-sbx exec odsc-basics cat ../folder_2_read_only/protected-policy.md
+sbx exec workshop-basics cat ../folder_2_read_only/protected-policy.md
 ```
 
 The host should display the newly appended status because the primary workspace
@@ -204,7 +204,7 @@ is the same writable host folder. The protected policy should also be readable.
 Now attempt to edit the existing file in the read-only folder:
 
 ```bash
-if sbx exec odsc-basics sh -c 'printf "\nAttempted change\n" >> ../folder_2_read_only/protected-policy.md'; then
+if sbx exec workshop-basics sh -c 'printf "\nAttempted change\n" >> ../folder_2_read_only/protected-policy.md'; then
   printf '%s\n' 'Unexpected write success: stop and inspect the workspace configuration.'
 else
   printf '%s\n' 'Write failed; compare the error with the read-only mount configuration.'
@@ -224,20 +224,20 @@ Workspace access and network access are independent. Inspect current effective
 rules, including inactive rules, before changing anything:
 
 ```bash
-sbx policy ls odsc-basics --type network --wide --include-inactive
+sbx policy ls workshop-basics --type network --wide --include-inactive
 ```
 
 For this fresh sandbox, add two sandbox-scoped rules:
 
 ```bash
-sbx policy allow network --sandbox odsc-basics example.com:443
-sbx policy deny network --sandbox odsc-basics example.org:443
-sbx policy ls odsc-basics --type network --wide --include-inactive
+sbx policy allow network --sandbox workshop-basics example.com:443
+sbx policy deny network --sandbox workshop-basics example.org:443
+sbx policy ls workshop-basics --type network --wide --include-inactive
 ```
 
 Record the new rule IDs shown in the wide listing for cleanup. If either rule
 already existed, leave it in place and do not treat it as a new demo rule.
-These commands affect `odsc-basics`, rather than every sandbox on the host.
+These commands affect `workshop-basics`, rather than every sandbox on the host.
 They do not create an exclusive allowlist: other existing permissions remain
 effective. Under organization governance, a local allow cannot expand the
 organization's permissions; a local deny can restrict access further.
@@ -245,18 +245,18 @@ organization's permissions; a local deny can restrict access further.
 Compare the policy decisions:
 
 ```bash
-sbx policy check network --sandbox odsc-basics --verbose example.com:443
-sbx policy check network --sandbox odsc-basics --verbose example.org:443
+sbx policy check network --sandbox workshop-basics --verbose example.com:443
+sbx policy check network --sandbox workshop-basics --verbose example.org:443
 ```
 
 Then make real requests:
 
 ```bash
-sbx exec odsc-basics curl -I --max-time 10 https://example.com
+sbx exec workshop-basics curl -I --max-time 10 https://example.com
 printf 'example.com request exit status: %s\n' "$?"
-sbx exec odsc-basics curl -I --max-time 10 https://example.org
+sbx exec workshop-basics curl -I --max-time 10 https://example.org
 printf 'example.org request exit status: %s\n' "$?"
-sbx policy log odsc-basics --type network --limit 10
+sbx policy log workshop-basics --type network --limit 10
 ```
 
 With effective permission and working connectivity, `example.com` should
@@ -269,10 +269,10 @@ request. No exact terminal output is bundled as evidence of a completed run.
 ## 8. Stop and restart
 
 ```bash
-sbx stop odsc-basics
+sbx stop workshop-basics
 sbx ls
-sbx run --detach --name odsc-basics
-sbx exec odsc-basics cat editable-notes.md
+sbx run --detach --name workshop-basics
+sbx exec workshop-basics cat editable-notes.md
 ```
 
 Stop preserves the sandbox's private state. Restart uses its saved agent,
@@ -285,16 +285,16 @@ Remove only the local rules added during this demo. Use each recorded rule ID
 in place of `NEW_RULE_ID`, running the command once per new rule:
 
 ```bash
-sbx policy rm network --sandbox odsc-basics --id NEW_RULE_ID
-sbx policy ls odsc-basics --type network --wide
-sbx stop odsc-basics
+sbx policy rm network --sandbox workshop-basics --id NEW_RULE_ID
+sbx policy ls workshop-basics --type network --wide
+sbx stop workshop-basics
 ```
 
 After closing the interactive agent session and preserving any files needed
 from sandbox-only storage, removal is optional:
 
 ```bash
-sbx rm odsc-basics
+sbx rm workshop-basics
 ```
 
 Removal deletes the sandbox's private filesystem, images, and containers. The

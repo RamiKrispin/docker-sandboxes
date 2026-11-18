@@ -9,7 +9,7 @@ identified separately.
 
 After [Demo 02](../02-getting-started/README.md), we apply the same launch,
 workspace, and lifecycle commands to an app-building task. This exercise uses
-a separate sandbox, `odsc-demo`; `odsc-basics` remains the getting-started sandbox.
+a separate sandbox, `workshop-demo`; `workshop-basics` remains the getting-started sandbox.
 
 ## Before you begin
 
@@ -77,13 +77,13 @@ sbx ls
 
 Use the result to choose one path:
 
-- If `odsc-demo` is not listed, continue to Step 5.
-- If `odsc-demo` is listed and belongs to this exercise, run the following
+- If `workshop-demo` is not listed, continue to Step 5.
+- If `workshop-demo` is listed and belongs to this exercise, run the following
   command and compare the full path with this demo directory's
   `demo-workspace` folder:
 
   ```bash
-  sbx exec odsc-demo pwd
+  sbx exec workshop-demo pwd
   ```
 
   The full path must point into `demo/03-agent-streamlit/demo-workspace`;
@@ -95,7 +95,7 @@ Use the result to choose one path:
 
   If the full path matches, prepare the local folder in Step 5 and use the
   reconnect command in Step 6.
-- If `odsc-demo` belongs to other work or points to another workspace, do not
+- If `workshop-demo` belongs to other work or points to another workspace, do not
   reuse or remove it. Choose a different sandbox name and use that name in all
   subsequent commands.
 
@@ -135,10 +135,10 @@ need, then replace the folder before continuing if you want a clean run.
 
 ### First use
 
-If `odsc-demo` was not listed in Step 4, create it:
+If `workshop-demo` was not listed in Step 4, create it:
 
 ```bash
-sbx run --detach --name odsc-demo codex ./demo-workspace ./expected-output:ro
+sbx run --detach --name workshop-demo codex ./demo-workspace ./expected-output:ro
 ```
 
 This command defines:
@@ -146,7 +146,7 @@ This command defines:
 | Value | Role |
 | --- | --- |
 | `--detach` | Starts the sandbox in the background |
-| `--name odsc-demo` | Assigns a reusable sandbox name |
+| `--name workshop-demo` | Assigns a reusable sandbox name |
 | `codex` | Selects the built-in Codex agent |
 | `./demo-workspace` | Primary read-write workspace |
 | `./expected-output:ro` | Additional read-only prepared workspace |
@@ -155,11 +155,11 @@ The agent and workspace mounts are saved when the sandbox is created.
 
 ### Existing workshop sandbox
 
-If `odsc-demo` already exists with the correct workspace, start or reuse it
+If `workshop-demo` already exists with the correct workspace, start or reuse it
 without repeating the agent or workspace paths:
 
 ```bash
-sbx run --detach --name odsc-demo
+sbx run --detach --name workshop-demo
 ```
 
 An existing sandbox cannot be given new workspaces. Repeating the paths will
@@ -169,13 +169,13 @@ produce an error.
 
 ```bash
 sbx ls
-sbx exec odsc-demo pwd
-sbx exec odsc-demo docker version
+sbx exec workshop-demo pwd
+sbx exec workshop-demo docker version
 ```
 
 Check that:
 
-- `odsc-demo` is running;
+- `workshop-demo` is running;
 - `pwd` ends in `demo-workspace`; and
 - `docker version` reports the Docker Engine inside the sandbox.
 
@@ -184,7 +184,7 @@ private Docker Engine, and network listeners, run the host-side inspection
 script:
 
 ```bash
-./inspect-sandbox.sh odsc-demo
+./inspect-sandbox.sh workshop-demo
 ```
 
 The script creates and immediately removes a hidden probe file in each known
@@ -197,7 +197,7 @@ For the full policy tables, recent network decisions, mount details, and Docker
 networks, add the optional verbose flag:
 
 ```bash
-./inspect-sandbox.sh --verbose odsc-demo
+./inspect-sandbox.sh --verbose workshop-demo
 ```
 
 ## 8. Open Codex
@@ -205,7 +205,7 @@ networks, add the optional verbose flag:
 Start an interactive Codex session in the existing sandbox:
 
 ```bash
-sbx run --name odsc-demo
+sbx run --name workshop-demo
 ```
 
 The sandbox already remembers the Codex agent and both workspaces, so only its
@@ -236,32 +236,32 @@ steps.
 Verify the files:
 
 ```bash
-sbx exec odsc-demo sh -lc 'ls -l app.py requirements.txt Dockerfile data/sales.csv'
+sbx exec workshop-demo sh -lc 'ls -l app.py requirements.txt Dockerfile data/sales.csv'
 ```
 
 Check whether the application container exists:
 
 ```bash
-sbx exec odsc-demo docker ps -a --filter name=odsc-sales
+sbx exec workshop-demo docker ps -a --filter name=odsc-sales
 ```
 
 If its status is `Up`, inspect its recent output:
 
 ```bash
-sbx exec odsc-demo docker logs --tail 20 odsc-sales
+sbx exec workshop-demo docker logs --tail 20 odsc-sales
 ```
 
 If no `odsc-sales` container exists, build the image and start it:
 
 ```bash
-sbx exec odsc-demo docker build -t odsc-sales:workshop .
-sbx exec odsc-demo docker run -d --name odsc-sales -p 8501:8501 odsc-sales:workshop
+sbx exec workshop-demo docker build -t odsc-sales:workshop .
+sbx exec workshop-demo docker run -d --name odsc-sales -p 8501:8501 odsc-sales:workshop
 ```
 
 If the container exists but is stopped, restart it instead of creating another:
 
 ```bash
-sbx exec odsc-demo docker start odsc-sales
+sbx exec workshop-demo docker start odsc-sales
 ```
 
 ## 11. Publish the application port
@@ -270,14 +270,14 @@ The container port is published to the sandbox, but it is not yet available to
 the host browser. First inspect existing host mappings:
 
 ```bash
-sbx ports odsc-demo
+sbx ports workshop-demo
 ```
 
 If sandbox port 8501 is not listed, publish it and inspect the result:
 
 ```bash
-sbx ports odsc-demo --publish 8501
-sbx ports odsc-demo
+sbx ports workshop-demo --publish 8501
+sbx ports workshop-demo
 ```
 
 The second command reports the assigned host port. Open the reported loopback
@@ -310,33 +310,33 @@ In the browser:
 First list the published port so you have the exact mapping:
 
 ```bash
-sbx ports odsc-demo
+sbx ports workshop-demo
 ```
 
 Remove that mapping by replacing `HOST_PORT` with the reported value:
 
 ```bash
-sbx ports odsc-demo --unpublish HOST_PORT:8501
+sbx ports workshop-demo --unpublish HOST_PORT:8501
 ```
 
 Stop and remove the workshop application container:
 
 ```bash
-sbx exec odsc-demo docker stop odsc-sales
-sbx exec odsc-demo docker rm odsc-sales
+sbx exec workshop-demo docker stop odsc-sales
+sbx exec workshop-demo docker rm odsc-sales
 ```
 
 Stop the sandbox while preserving it for another run:
 
 ```bash
-sbx stop odsc-demo
+sbx stop workshop-demo
 ```
 
 The generated files remain in `demo-workspace` on the host. Removing the
 sandbox is optional and deletes its private images, containers, and state:
 
 ```bash
-sbx rm odsc-demo
+sbx rm workshop-demo
 ```
 
 Review anything you want to keep before removing the sandbox.
@@ -347,14 +347,14 @@ The read-only `expected-output` folder contains the prepared application. First
 confirm that no `odsc-sales` container exists:
 
 ```bash
-sbx exec odsc-demo docker ps -a --filter name=odsc-sales
+sbx exec workshop-demo docker ps -a --filter name=odsc-sales
 ```
 
 Then build and run the prepared application inside the sandbox:
 
 ```bash
-sbx exec odsc-demo sh -lc 'cd ../expected-output && docker build -t odsc-sales:workshop .'
-sbx exec odsc-demo docker run -d --name odsc-sales -p 8501:8501 odsc-sales:workshop
+sbx exec workshop-demo sh -lc 'cd ../expected-output && docker build -t odsc-sales:workshop .'
+sbx exec workshop-demo docker run -d --name odsc-sales -p 8501:8501 odsc-sales:workshop
 ```
 
 Continue at Step 11 to publish the port.
