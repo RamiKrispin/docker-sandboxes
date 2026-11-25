@@ -10,6 +10,7 @@ credential.
 - A host supported by local Docker Sandboxes with virtualization enabled.
 - The `sbx` CLI installed and available on `PATH`.
 - A Docker account for `sbx login`.
+- Git on the host to clone the tutorial repository.
 
 Use Docker's [installation guide](https://docs.docker.com/ai/sandboxes/install/)
 for current operating-system requirements and installation commands. Docker
@@ -40,14 +41,15 @@ elevated PowerShell prompt and enable Windows Hypervisor Platform:
 Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -All
 ```
 
-Install `sbx` for the current user with Windows Package Manager:
+Complete any restart Windows requests. Then open a regular PowerShell session
+and install `sbx` for the current user with Windows Package Manager:
 
 ```powershell
 winget install -h Docker.sbx
 ```
 
-The per-user installation does not require administrator privileges. Open a
-new terminal after installation so the updated `PATH` is available.
+Open a fresh, regular PowerShell session after installation so it picks up the
+updated `PATH` before you run `sbx version`.
 
 ### Ubuntu
 
@@ -102,40 +104,55 @@ warnings may vary by host.
 
 ## Files
 
-- `inspect-sandbox.sh` prints a small set of observable facts about the shell
-  sandbox and confirms that its Docker client can reach the sandbox's Docker
-  daemon.
+- `inspect-sandbox.sh` prints details about the shell sandbox. It reports
+  `status=ok` after it reads both Docker version values.
 
 ## Run the lifecycle
 
-Run all host commands from this directory. The example uses the fixed sandbox
-name `sandbox-zero`; remove or rename an existing sandbox with that name before
-starting.
+Start at the `docker-sandboxes` repository root in your first host terminal
+(terminal A). The exercise uses a second host terminal (terminal B) to check
+and stop the sandbox while terminal A is attached to its shell.
 
 ### 1. Recheck the CLI
 
 ```console
 sbx version
 sbx diagnose
+sbx ls
 ```
 
 `sbx diagnose` should complete without a failed local-runtime check. Warnings
-may vary by host configuration.
+may vary by host configuration. If `sbx ls` already shows `sandbox-zero`, pick
+an unused name and use it throughout the exercise.
 
 ### 2. Create the shell sandbox
+
+In terminal A, create the sandbox from the repository root:
 
 ```console
 sbx create --name sandbox-zero shell .
 sbx ls
 ```
 
-The `.` mounts this tutorial directory as the sandbox's primary workspace. A
-local sandbox created without an attached session normally appears as stopped.
+The `.` mounts the repository root as the sandbox's primary workspace.
+The first creation may download the shell image. The new sandbox can briefly
+show as running before it stops automatically.
 
 ### 3. Run the inspection script
 
+Check the sandbox's starting directory:
+
 ```console
-sbx exec sandbox-zero bash ./inspect-sandbox.sh
+sbx exec sandbox-zero pwd
+```
+
+The output should show the repository root. If it shows a different
+directory, create a sandbox with an unused name from the repository root
+and use that name for the remaining commands. Run the inspection using the
+script's path from the repository root:
+
+```console
+sbx exec sandbox-zero bash ./tutorials/02-docker-sandboxes-from-zero/inspect-sandbox.sh
 ```
 
 `sbx exec` starts the sandbox if it is stopped. The output contains values that
@@ -147,19 +164,14 @@ status=ok
 
 ### 4. Attach, stop, and restart
 
-Attach to the shell:
+In terminal A, attach to the shell:
 
 ```console
 sbx run --name sandbox-zero
 ```
 
-From inside the sandbox, run:
-
-```console
-bash ./inspect-sandbox.sh
-```
-
-Leave that shell open. In a second host terminal, stop the sandbox:
+Leave that shell open. In terminal B, check that the sandbox is running, then
+stop it:
 
 ```console
 sbx ls
@@ -167,32 +179,49 @@ sbx stop sandbox-zero
 sbx ls
 ```
 
-The attached shell closes when the sandbox stops. Restart and reconnect from
-the host:
+The attached shell closes when the sandbox stops. Terminal A may show a
+`sandbox … was stopped` message. Return to its host prompt at the repository
+root and reconnect:
 
 ```console
 sbx run --name sandbox-zero
 ```
 
-Run the inspection script once more, then leave the sandbox shell:
+From the repository root inside the sandbox, run the inspection once more
+and leave the shell:
 
 ```console
-bash ./inspect-sandbox.sh
+bash ./tutorials/02-docker-sandboxes-from-zero/inspect-sandbox.sh
 exit
 ```
 
 ### 5. Remove the sandbox
 
-Back on the host, remove the sandbox and confirm that it is no longer listed:
+After `exit`, stay in terminal A at the host prompt and remove the sandbox:
 
 ```console
 sbx rm sandbox-zero
+```
+
+`sbx rm` asks for confirmation before deleting the sandbox. Confirm the prompt,
+then check the sandbox list:
+
+```console
 sbx ls
 ```
 
-`sbx rm` asks for confirmation before deleting the sandbox. It removes the
-sandbox's VM and sandbox-owned contents. The files in this mounted tutorial
-directory remain on the host.
+`sandbox-zero` should be absent. If it was your only sandbox, Docker prints
+`No sandboxes found`.
+
+Open a host terminal anywhere inside your `docker-sandboxes` checkout. Use
+Git to find the checkout root and list the tutorial files from there:
+
+```console
+ls "$(git rev-parse --show-toplevel)/tutorials/02-docker-sandboxes-from-zero"
+```
+
+`README.md` and `inspect-sandbox.sh` should still appear in the host tutorial
+directory.
 
 ## Expected checks
 
@@ -216,5 +245,6 @@ The lifecycle is complete when:
   absent, run `sbx daemon start --detach`, then run `sbx diagnose` again.
 - If an existing daemon stops responding, run `sbx daemon restart`, then retry
   the failed command.
-- If `sandbox-zero` already exists, inspect it with `sbx ls` and use another
-  name or remove the existing sandbox deliberately.
+- If Bash reports a syntax error containing `\r` or `pipefail\r`, use a fresh
+  clone of the repository. The tutorial's Git attributes keep the script's
+  line endings in the format Bash expects.
