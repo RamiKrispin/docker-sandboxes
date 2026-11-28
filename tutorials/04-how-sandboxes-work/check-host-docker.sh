@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-image_ref="docker-sandboxes-t03:local"
-container_name="docker-sandboxes-t03"
+image_ref="docker-sandboxes-t04:local"
+container_name="docker-sandboxes-t04"
 
 if ! command -v docker >/dev/null 2>&1; then
   printf 'error=Docker CLI not found on the host\n' >&2

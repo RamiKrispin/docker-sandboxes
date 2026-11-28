@@ -109,9 +109,12 @@ warnings may vary by host.
 
 ## Run the lifecycle
 
-Start at the `docker-sandboxes` repository root in your first host terminal
-(terminal A). The exercise uses a second host terminal (terminal B) to check
-and stop the sandbox while terminal A is attached to its shell.
+Start in the root of your `docker-sandboxes` checkout in your first host
+terminal (terminal A). If you just cloned the repository, run
+`cd docker-sandboxes` from the directory where you ran `git clone`. Run the
+host commands in terminal A from this repository root. We’ll use a second host
+terminal (terminal B) to check and stop the sandbox while terminal A is
+attached to its shell.
 
 ### 1. Recheck the CLI
 
@@ -127,32 +130,36 @@ an unused name and use it throughout the exercise.
 
 ### 2. Create the shell sandbox
 
-In terminal A, create the sandbox from the repository root:
+From the repository root in terminal A, pass the tutorial folder as the
+workspace path. That folder contains the script we’ll run inside the sandbox.
 
 ```console
-sbx create --name sandbox-zero shell .
+sbx create --name sandbox-zero shell ./tutorials/02-docker-sandboxes-from-zero
 sbx ls
 ```
 
-The `.` mounts the repository root as the sandbox's primary workspace.
-The first creation may download the shell image. The new sandbox can briefly
-show as running before it stops automatically.
+The workspace is the tutorial folder, so the read-write mount is limited to
+that folder. The first creation may download the shell image. The new sandbox
+can briefly show as running before it stops automatically.
 
 ### 3. Run the inspection script
 
-Check the sandbox's starting directory:
+From terminal A on the host, use `pwd` to check where `sbx exec` starts
+inside the sandbox.
 
 ```console
 sbx exec sandbox-zero pwd
 ```
 
-The output should show the repository root. If it shows a different
-directory, create a sandbox with an unused name from the repository root
-and use that name for the remaining commands. Run the inspection using the
-script's path from the repository root:
+The output should end in `/tutorials/02-docker-sandboxes-from-zero`. If it shows
+a different folder, return to step 2 and create a sandbox with an unused name
+and the tutorial workspace path. Use that name for the remaining commands.
+
+`sbx exec` starts in the mounted tutorial folder, so we can run the script by
+its filename. Run this command from terminal A on the host.
 
 ```console
-sbx exec sandbox-zero bash ./tutorials/02-docker-sandboxes-from-zero/inspect-sandbox.sh
+sbx exec sandbox-zero bash ./inspect-sandbox.sh
 ```
 
 `sbx exec` starts the sandbox if it is stopped. The output contains values that
@@ -170,8 +177,8 @@ In terminal A, attach to the shell:
 sbx run --name sandbox-zero
 ```
 
-Leave that shell open. In terminal B, check that the sandbox is running, then
-stop it:
+Leave that shell open. From any directory in host terminal B, check that the
+sandbox is running, then stop it.
 
 ```console
 sbx ls
@@ -187,11 +194,11 @@ root and reconnect:
 sbx run --name sandbox-zero
 ```
 
-From the repository root inside the sandbox, run the inspection once more
-and leave the shell:
+The reconnected shell starts in the mounted tutorial folder. Run the
+inspection again inside the sandbox, then leave the shell.
 
 ```console
-bash ./tutorials/02-docker-sandboxes-from-zero/inspect-sandbox.sh
+bash ./inspect-sandbox.sh
 exit
 ```
 
@@ -228,6 +235,7 @@ directory.
 The lifecycle is complete when:
 
 - `sbx diagnose` reports a usable local runtime.
+- `sbx exec sandbox-zero pwd` shows the mounted tutorial folder.
 - `inspect-sandbox.sh` finishes with `status=ok`.
 - `sbx ls` shows `sandbox-zero` while it exists and no longer shows it after
   removal.

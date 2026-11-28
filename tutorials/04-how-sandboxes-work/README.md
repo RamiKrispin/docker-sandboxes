@@ -1,6 +1,6 @@
 # How a Docker Sandbox works — supporting files
 
-This folder contains the runnable boundary experiment for the third tutorial
+This folder contains the runnable boundary experiment for the fourth tutorial
 in the Docker Sandboxes series. It creates a small image and stopped container
 on the Docker Engine inside a local sandbox, then confirms that neither name
 appears on the host Docker daemon.
@@ -35,8 +35,8 @@ sandbox.
 The experiment uses these fixed names:
 
 ```text
-image:     docker-sandboxes-t03:local
-container: docker-sandboxes-t03
+image:     docker-sandboxes-t04:local
+container: docker-sandboxes-t04
 sandbox:   sandbox-boundary
 ```
 
@@ -122,8 +122,8 @@ The script deliberately leaves the stopped container and image in the sandbox
 so you can inspect them before cleanup:
 
 ```console
-sbx exec sandbox-boundary docker image inspect docker-sandboxes-t03:local
-sbx exec sandbox-boundary docker container inspect docker-sandboxes-t03
+sbx exec sandbox-boundary docker image inspect docker-sandboxes-t04:local
+sbx exec sandbox-boundary docker container inspect docker-sandboxes-t04
 ```
 
 Both commands should return metadata from the sandbox Docker Engine.
