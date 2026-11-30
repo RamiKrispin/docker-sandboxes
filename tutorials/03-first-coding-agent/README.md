@@ -2,103 +2,105 @@
 
 In this exercise, Codex reads a release policy from a read-only reference
 folder and adds one checklist item to a Markdown file in a writable project.
-You’ll review the host diff, test the read-only mount, and confirm the edit
+You’ll review the edit on the host, test the read-only mount, and confirm it
 survives sandbox removal.
 
 ## Prerequisites and files
 
 - A working local `sbx` installation and Docker sign-in from
-  [Tutorial 2](../02-docker-sandboxes-from-zero/README.md). Use a version that
-  supports a custom target for an additional workspace.
+  [Tutorial 2](../02-docker-sandboxes-from-zero/README.md).
 - An OpenAI credential for Codex.
-- `project/editable-notes.md` is the file Codex will edit.
-- `reference/protected-policy.md` specifies the checklist item.
-- `check-reference.sh` independently tests the read-only mount.
 
-## 1. Prepare the lab and authenticate
+## 1. Prepare the workspace
 
-Run the host commands from this tutorial’s directory in the same terminal.
-Copy the two starter folders to a fresh location so you can repeat the exercise.
+From the root of your `docker-sandboxes` checkout, change to the tutorial directory.
 
 ```sh
-lab_dir="$(mktemp -d "${TMPDIR:-/tmp}/docker-sandboxes-t03.XXXXXX")"
-cp -R ./project ./reference "$lab_dir/"
-sandbox="t03-${lab_dir##*.}"
+cd tutorials/03-first-coding-agent
+ls project/editable-notes.md reference/protected-policy.md
+sbx ls
 ```
 
-If Codex already has an OpenAI credential configured in Docker Sandboxes, use
-it. Otherwise, run `sbx secret set openai --oauth` on the host to sign in with
-ChatGPT, or `sbx secret set openai` to enter an API key at the prompt.
-Docker Sandboxes manages the credential on the host. Keep both workspace
-folders free of credentials. [Codex authentication](https://docs.docker.com/ai/sandboxes/agents/codex/)
+We’ll mount `project/` read-write so Codex can edit the notes, and
+`reference/` read-only so Codex can read the policy. If `codex-agent` already
+appears in `sbx ls`, use an unused name throughout the exercise.
 
-## 2. Create and inspect the sandbox
+If you haven’t configured an OpenAI credential in Docker Sandboxes, run
+`sbx secret set openai --oauth` on the host to sign in with ChatGPT, or
+`sbx secret set openai` to enter an API key. Docker Sandboxes manages the
+credential on the host. [Codex authentication](https://docs.docker.com/ai/sandboxes/agents/codex/)
+
+## 2. Start and inspect the sandbox
+
+From the tutorial directory, start Codex’s sandbox in the background.
 
 ```sh
-sbx create --name "$sandbox" --cpus 2 --memory 4g codex \
-  "$lab_dir/project" "$lab_dir/reference:/mnt/t03-reference:ro"
-sbx inspect "$sandbox"
+sbx run --detach \
+  --name codex-agent --cpus 2 --memory 4g \
+  codex ./project ./reference:ro
 ```
 
-The first path is the writable project. The second maps the reference folder
-to `/mnt/t03-reference` inside the sandbox. The `:ro` suffix lets Codex
-read files there and blocks writes to the mount.
-[Workspace mounts](https://docs.docker.com/ai/sandboxes/usage/#multiple-workspaces)
-
-Check the creation summary for 2 CPUs and 4 GiB (`4g`). Check the mount
-modes in `sbx inspect`. To see what the running sandbox reports before
-attaching to Codex, run:
+The launch summary shows the two mounts and the requested 2 CPUs and 4 GiB
+of memory. Check the sandbox’s working directory and resources before
+attaching to Codex.
 
 ```sh
-sbx exec "$sandbox" getconf _NPROCESSORS_ONLN
-sbx exec "$sandbox" grep '^MemTotal:' /proc/meminfo
+sbx exec codex-agent pwd
+
+sbx exec -i codex-agent sh <<'SH'
+printf 'CPUs:   %s\n' "$(nproc)"
+awk '/^MemTotal:/ { printf "Memory: %.2f GiB usable\n", $2 / (1024 * 1024) }' /proc/meminfo
+SH
 ```
 
-Expect two online CPUs. Linux reports usable memory in KiB, which can be
-slightly below the configured 4 GiB.
+The working directory should end in `project`. Usable memory can be slightly
+below the configured 4 GiB.
 
-## 3. Run Codex and verify the edit
+```text
+CPUs:   2
+Memory: 3.90 GiB usable
+```
+
+## 3. Attach to Codex and check access
 
 ```sh
-sbx run --name "$sandbox"
+sbx run --name codex-agent
 ```
 
-Paste this prompt into Codex:
+Give Codex this task.
 
-> Read `/mnt/t03-reference/protected-policy.md`. Add the required checklist
+> Read `../reference/protected-policy.md`. Add the required checklist
 > item under **Before publishing** in `editable-notes.md` in the current
 > project. Preserve the existing text and edit only that file.
 
-Exit Codex and review the change on the host. The diff should show a single
-addition, `- Run the smoke test before publishing.` An exit status of 1
-from `diff` means it found a difference.
+Exit Codex and read the notes from your checkout. Look for the new line
+`- Run the smoke test before publishing.`
 
 ```sh
-diff -u ./project/editable-notes.md "$lab_dir/project/editable-notes.md"
-sbx exec -i "$sandbox" bash -s < ./check-reference.sh
+cat project/editable-notes.md
 ```
 
-The second command runs the host’s copy of the check script inside the
-sandbox. It reads the policy and attempts to create a separate scratch file
-on the same mount. Expect:
+Then use `sbx exec` to check the reference mount independently of Codex.
 
-```text
-reference_policy=readable
-reference_write=blocked
-status=ok
+```sh
+sbx exec codex-agent cat ../reference/protected-policy.md
+sbx exec codex-agent touch ../reference/write-test.txt
 ```
+
+The first command displays the policy. The second should report
+`Read-only file system` when it tries to create a file in the same folder.
+If creation succeeds, check that you launched the sandbox with `./reference:ro`
+and remove `reference/write-test.txt` from the host.
 
 ## 4. Remove the sandbox and check persistence
 
 ```sh
-cp "$lab_dir/project/editable-notes.md" "$lab_dir/reviewed-notes.md"
-sbx stop "$sandbox"
-sbx rm "$sandbox"
+sbx stop codex-agent
+sbx rm codex-agent
 sbx ls
-cmp "$lab_dir/reviewed-notes.md" "$lab_dir/project/editable-notes.md"
-cmp ./reference/protected-policy.md "$lab_dir/reference/protected-policy.md"
+cat project/editable-notes.md
 ```
 
-Confirm the sandbox is gone from the list. Both `cmp` commands should
-exit successfully with no output. The edited notes are still in
-`$lab_dir/project`, and the reference matches its starter file.
+Confirm the sandbox is gone from the list and the notes still contain the new
+line. Before repeating the exercise, run `./reset-notes.sh` from this
+directory to restore `project/editable-notes.md` from the current commit.
